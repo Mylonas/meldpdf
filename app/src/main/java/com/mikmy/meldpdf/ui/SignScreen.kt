@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.mikmy.meldpdf.pdf.PdfEngine
 import com.mikmy.meldpdf.pdf.ToolResult
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -92,6 +93,10 @@ fun SignScreen(onBack: () -> Unit, onDone: () -> Unit = {}) {
                 input = bytes
                 pageCount = PdfEngine.pageCount(bytes)
                 pageIndex = 0
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: OutOfMemoryError) {
+                error = "Not enough memory for that file. Try a smaller one."
             } catch (e: Exception) {
                 error = e.message ?: "Could not open that PDF."
             }
@@ -103,6 +108,11 @@ fun SignScreen(onBack: () -> Unit, onDone: () -> Unit = {}) {
         val bytes = input ?: return@LaunchedEffect
         preview = try {
             PdfEngine.renderPage(bytes, pageIndex, 1000, context.cacheDir).asImageBitmap()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: OutOfMemoryError) {
+            error = "Not enough memory for that file. Try a smaller one."
+            null
         } catch (e: Exception) {
             error = e.message; null
         }
@@ -149,6 +159,10 @@ fun SignScreen(onBack: () -> Unit, onDone: () -> Unit = {}) {
                 val yPt = (hPt - sigHpt) * (1f - posY)
                 result = PdfEngine.placeSignature(bytes, pageIndex, sig, xPt, yPt, sigWpt, sigHpt) as ToolResult.FileOut
                 onDone()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: OutOfMemoryError) {
+                error = "Not enough memory for that file. Try a smaller one."
             } catch (e: Exception) {
                 error = e.message ?: "Could not sign."
             } finally {

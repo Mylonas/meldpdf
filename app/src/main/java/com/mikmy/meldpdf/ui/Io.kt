@@ -14,12 +14,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.mikmy.meldpdf.pdf.ToolResult
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 
 /** Read a picked document's bytes. */
-fun readUriBytes(context: Context, uri: Uri): ByteArray =
+suspend fun readUriBytes(context: Context, uri: Uri): ByteArray = withContext(Dispatchers.IO) {
     context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
         ?: throw IllegalStateException("Could not read that file.")
+}
 
 /** Write [bytes] to cache/out and hand them to another app (Share / Open with). */
 fun shareBytes(context: Context, bytes: ByteArray, name: String, mime: String) {
