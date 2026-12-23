@@ -54,6 +54,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.mikmy.meldpdf.pdf.PdfEngine
 import com.mikmy.meldpdf.pdf.ToolResult
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 private class PageItem(val originalIndex: Int, val rotation: Int, val thumb: ImageBitmap)
@@ -76,9 +77,13 @@ fun OrganizeScreen(onBack: () -> Unit, onDone: () -> Unit = {}) {
             loading = true; error = null; result = null
             try {
                 val bytes = readUriBytes(context, uri)
-                input = bytes
                 pages = PdfEngine.renderThumbnails(bytes, 240, context.cacheDir)
                     .mapIndexed { i, b -> PageItem(i, 0, b.asImageBitmap()) }
+                input = bytes
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: OutOfMemoryError) {
+                error = "Not enough memory for that file. Try a smaller one."
             } catch (e: Exception) {
                 error = e.message ?: "Could not open that PDF."
             } finally {
@@ -110,6 +115,10 @@ fun OrganizeScreen(onBack: () -> Unit, onDone: () -> Unit = {}) {
                 val rot = pages.associate { it.originalIndex to it.rotation }
                 result = PdfEngine.reorganize(src, order, rot) as ToolResult.FileOut
                 onDone()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: OutOfMemoryError) {
+                error = "Not enough memory for that file. Try a smaller one."
             } catch (e: Exception) {
                 error = e.message ?: "Could not save."
             } finally {

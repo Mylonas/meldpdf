@@ -3,6 +3,13 @@
 All notable changes to MeldPDF are documented here. This project follows
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- Large files are read off the main thread, and running out of memory shows an error instead of crashing.
+- When the ad-consent check fails, ads now start only if consent was already given.
+- The publish workflow no longer offers the production track.
+
 ## [1.4.0] - 2026-11-14
 
 ### Added

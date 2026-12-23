@@ -58,6 +58,7 @@ import com.mikmy.meldpdf.pdf.OcrLanguage
 import com.mikmy.meldpdf.pdf.PdfEngine
 import com.mikmy.meldpdf.pdf.Rotation
 import com.mikmy.meldpdf.pdf.ToolResult
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -94,17 +95,13 @@ fun ToolScreen(tool: ToolDef, onBack: () -> Unit, onDone: () -> Unit = {}) {
         if (uris.isNotEmpty()) { picked = uris; result = null; error = null }
     }
 
-    fun readBytes(uri: Uri): ByteArray =
-        context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-            ?: throw IllegalStateException("Could not read that file.")
-
     fun run() {
         error = null
         result = null
         busy = true
         scope.launch {
             try {
-                val bytes = picked.map { readBytes(it) }
+                val bytes = picked.map { readUriBytes(context, it) }
                 val r = when (tool.id) {
                     "merge" -> PdfEngine.merge(bytes)
                     "split" -> PdfEngine.split(bytes.first(), pages)
@@ -126,6 +123,10 @@ fun ToolScreen(tool: ToolDef, onBack: () -> Unit, onDone: () -> Unit = {}) {
                 }
                 result = r
                 onDone()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: OutOfMemoryError) {
+                error = "Not enough memory for that file. Try a smaller one."
             } catch (e: Exception) {
                 error = e.message ?: "Something went wrong."
             } finally {
