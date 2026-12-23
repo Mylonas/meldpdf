@@ -57,7 +57,8 @@ class Ads(private val activity: Activity) {
                 },
                 { requestError ->
                     Log.w(TAG, "consent update: ${requestError.message}")
-                    initialise()
+                    // Only with consent gathered in an earlier session.
+                    if (consent.canRequestAds()) initialise()
                 }
             )
         } catch (e: Throwable) {
